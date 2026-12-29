@@ -4181,16 +4181,31 @@ function add3DFlag(lat, lng, colorHex, meta) {
   earth.markerGroup.add(group);
 }
 
-function add3DArc(lat1, lng1, lat2, lng2, colorHex = 0x38bdf8) {
+function add3DArc(lat1, lng1, lat2, lng2, colorHex = 0x38bdf8, thick = false) {
   const v1 = latLngToVec3(lat1, lng1, 1.008);
   const v2 = latLngToVec3(lat2, lng2, 1.008);
   const dist = v1.distanceTo(v2);
-  const mid = v1.clone().add(v2).multiplyScalar(0.5).normalize().multiplyScalar(1.02 + Math.min(0.45, dist * 0.25));
+  const mid = v1.clone().add(v2).multiplyScalar(0.5).normalize().multiplyScalar(1.025 + Math.min(0.45, Math.max(0.05, dist * 0.28)));
   const curve = new THREE.QuadraticBezierCurve3(v1, mid, v2);
-  const pts = curve.getPoints(36);
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 }));
-  earth.arcGroup.add(line);
+  if (thick) {
+    // True thick 3D glowing guide tube (WebGL ignores Line linewidth > 1px)
+    const core = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 48, 0.0075, 10, false),
+      new THREE.MeshBasicMaterial({ color: colorHex })
+    );
+    const glow = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 48, 0.015, 10, false),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.32 })
+    );
+    earth.arcGroup.add(glow);
+    earth.arcGroup.add(core);
+  } else {
+    const line = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 36, 0.0032, 8, false),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.8 })
+    );
+    earth.arcGroup.add(line);
+  }
 }
 
 function refreshEarthMarkers() {
@@ -4312,7 +4327,7 @@ $('#btnHqsGo').addEventListener('click', async () => {
   refreshEarthMarkers();
   add3DFlag(a.lat, a.lng, '#22c55e', { name: a.name });
   add3DFlag(b.lat, b.lng, '#f43f5e', { name: b.name });
-  add3DArc(a.lat, a.lng, b.lat, b.lng, 0xfacc15);
+  add3DArc(a.lat, a.lng, b.lat, b.lng, 0xfacc15, true);
   const straightKm = haversineKm(a, b);
   const zoomZ = straightKm < 300 ? 1.85 : (straightKm < 1500 ? 2.2 : (straightKm < 4000 ? 2.65 : 3.2));
   focusEarthOn((a.lat + b.lat) / 2, (a.lng + b.lng) / 2, zoomZ);
