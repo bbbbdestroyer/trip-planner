@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>行程規劃 Trip Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Home Page (3D Space Earth + Saved Trips + Simple Where-to-Where Search) -->
+  <section id="homeView" class="home-view">
+    <canvas id="earthCanvas"></canvas>
+    <div id="earthTooltip" class="earth-tooltip" hidden></div>
+
+    <header class="home-header">
+      <div class="home-brand">🌍 <span id="homeBrandText">Trip Planner</span> <small id="homeSubText">3D 旅遊行程規劃</small></div>
+      <div class="home-top-btns">
+        <button id="btnHomeFootprints" class="home-glass-btn">🚩 我的足跡</button>
+        <button id="btnHomeSettings" class="home-glass-btn">⚙ 設定</button>
+      </div>
+    </header>
+
+    <!-- Left-middle: Saved Trips -->
+    <aside class="home-trips-panel">
+      <div class="htp-head">
+        <h2 id="htpTitle">📂 已儲存行程</h2>
+        <div class="htp-actions">
+          <button id="btnHomeNewTrip" class="primary">＋ 新行程</button>
+          <button id="btnHomeAiTrip" class="ai-btn">✨ AI 規劃</button>
+        </div>
+      </div>
+      <div id="homeTripsList" class="htp-list"></div>
+      <div class="htp-foot" id="htpFoot">拖動旋轉 3D 地球 · 滾輪縮放 · 撳行程進入規劃頁面</div>
+    </aside>
+
+    <!-- Right-top: Simple Where-to-Where Quick Search -->
+    <section class="home-quick-search">
+      <div class="hqs-title" id="hqsTitle">🔍 快速查路線（邊度去邊度）</div>
+      <div class="hqs-inputs">
+        <div class="hqs-field">
+          <input id="hqsFrom" type="search" placeholder="起點（例如：名古屋車站）" autocomplete="off" />
+          <div id="hqsFromRes" class="results hqs-res" hidden></div>
+        </div>
+        <span class="hqs-arrow">→</span>
+        <div class="hqs-field">
+          <input id="hqsTo" type="search" placeholder="目的地（例如：白川鄉）" autocomplete="off" />
+          <div id="hqsToRes" class="results hqs-res" hidden></div>
+        </div>
+        <button id="btnHqsGo" class="primary">查詢</button>
+      </div>
+      <div id="hqsResult" class="hqs-result" hidden></div>
+    </section>
+  </section>
+
+  <header class="topbar">
+    <button id="btnGoHome" class="home-nav-btn" title="返回 3D 地球主頁">🏠 主頁</button>
+    <div class="brand">🗺️ <input id="tripName" class="trip-name" placeholder="行程名稱" /></div>
+    <button id="btnSaveTrip" class="save-trip-btn" title="儲存目前行程到主頁行程庫">💾 儲存</button>
+    <label class="start-date">出發日期 <input type="date" id="startDate" /></label>
+    <span id="avgTempBadge" class="temp-badge" hidden title="行程每日平均氣溫"></span>
+    <div class="top-actions">
+      <label class="chk"><input type="checkbox" id="showAll" /> 顯示所有日子路線</label>
+      <button id="btnAiPlanner" class="ai-btn" title="AI 自動幫你規劃多日行程提案">✨ AI 規劃</button>
+      <button id="btnTimelapse" class="tl-btn" title="播放成個行程嘅縮時動畫同總結">▶ 縮時回顧</button>
+      <button id="btnTripMode" class="trip-mode-btn" title="切換至旅遊小冊子（相片、建議及匯出 PDF）">📖 小冊子</button>
+      <button id="btnFootprints" class="fp-btn" title="永久世界足跡地圖：記錄你去過嘅每一個地方">🌍 我的足跡</button>
+      <span id="gBadge" class="g-badge off" title="Google 連接狀態">Google：未連接</span>
+      <button id="btnSettings" title="設定 / 連接 Google">⚙ 設定</button>
+      <div class="dropdown" id="exportDropdown">
+        <button id="btnExportMenu" title="匯出行程（Word 小冊子 / PDF / JSON / KML）">⬇ 匯出 ▾</button>
+        <div id="exportMenu" class="dropdown-menu" hidden>
+          <button id="btnExportWord">📝 小冊子 Word 檔 (.doc)<small>可編輯旅遊書（含相片同建議）</small></button>
+          <button id="btnExportPdf">📄 小冊子 PDF 檔 (.pdf)<small>一鍵直接下載 A4 旅遊書</small></button>
+          <hr />
+          <button id="btnExport">💾 行程備份 (JSON)<small>可傳俾手機／旅伴重新匯入</small></button>
+          <button id="btnKml">🗺 Google 我的地圖 (KML)<small>匯入 Google My Maps 用</small></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section id="proposalBanner" class="proposal-banner" hidden>
+        <div class="pb-head">✨ AI 行程提案預覽 <span id="pbTitle" class="pb-sub"></span></div>
+        <div class="pb-desc">已將提案載入到行程同地圖，你可以逐日睇路線同時間表，滿意先套用。</div>
+        <div class="pb-actions">
+          <button id="btnProposalAccept" class="primary">✅ 套用此提案</button>
+          <button id="btnProposalTweak">🔄 調整再生成</button>
+          <button id="btnProposalDiscard" class="danger">✕ 取消並還原</button>
+        </div>
+      </section>
+      <section class="adder">
+        <div class="adder-title">加地點到 <select id="adderDay" class="day-select"></select>
+          <span id="searchSrc" class="src-note"></span></div>
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="🔍 搜尋地點、地址，或貼上 Google Maps 連結 / 座標" autocomplete="off" spellcheck="false" />
+          <div id="results" class="results" hidden></div>
+        </div>
+        <button id="btnPin" class="pin-btn">📍 喺地圖篤 pin 加地點</button>
+      </section>
+
+      <section id="days" class="days"></section>
+
+      <button id="btnAddDay" class="add-day">＋ 新增一日</button>
+      <p class="hint">提示：拖動站點可以重新排序（跨日都得）；拖動地圖上嘅 pin 可以微調位置。<br>
+        免費模式用 OpenStreetMap 計路線（唔包實時交通）。喺 ⚙ 設定連接 Google 後，可用 Google 搜尋、實時交通同 🚇 公共交通。</p>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="map"></div>
+      <div id="mapModes" class="map-modes" role="group" aria-label="地圖模式">
+        <button data-map="clean" title="清晰簡潔道路（似 Google Maps 風格）">🛣 簡潔</button>
+        <button data-map="minimal" title="極簡灰白道路，路線最突出">⬜ 極簡道路</button>
+        <button data-map="osm" title="OpenStreetMap 詳細地圖">🗺 詳細</button>
+        <button data-map="sat" title="衛星影像">🛰 衛星</button>
+      </div>
+      <div id="pinBanner" class="pin-banner" hidden>📍 撳地圖加地點 —— <button id="btnPinDone">完成</button></div>
+      <!-- Hover Zoom Preview Card -->
+      <div id="hoverCard" class="hover-card" hidden></div>
+      <!-- Timelapse HUD -->
+      <div id="timelapseHud" class="tl-hud" hidden>
+        <div class="tl-row">
+          <div id="tlThumb" class="tl-thumb" hidden></div>
+          <span id="tlDayBadge" class="day-chip">Day 1</span>
+          <div class="tl-info">
+            <div id="tlTitle" class="tl-title">準備出發…</div>
+            <div id="tlSub" class="tl-sub"></div>
+          </div>
+          <div class="tl-controls">
+            <button id="tlPlayPause" title="暫停 / 繼續">⏸</button>
+            <button id="tlSpeed" title="切換播放速度">1x</button>
+            <button id="tlReplay" title="重播">↺</button>
+            <button id="tlClose" title="結束縮時">✕</button>
+          </div>
+        </div>
+        <div class="tl-bar"><div id="tlFill" class="tl-fill"></div></div>
+        <div id="tlSummary" class="tl-summary" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- World Footprint Record (Permanent Visited Map) -->
+  <section id="footprintView" class="fp-view" hidden>
+    <div class="fp-topbar">
+      <button id="btnExitFp">← 返回行程</button>
+      <span class="fp-title">🌍 我的世界足跡 · 永久旅遊紀錄</span>
+      <div id="fpStats" class="fp-stats"></div>
+      <div class="fp-top-actions">
+        <button id="btnFpArchiveTrip" class="primary" title="將而家編輯緊嘅成個行程加入永久足跡">📥 記錄目前行程</button>
+        <button id="btnFpExport" title="匯出足跡備份 JSON">⬇ 備份</button>
+        <button id="btnFpImport" title="匯入足跡 JSON">⬆ 還原</button>
+        <input type="file" id="fileFpImport" accept=".json,application/json" hidden />
+      </div>
+    </div>
+    <div class="fp-layout">
+      <aside class="fp-sidebar">
+        <div class="fp-adder">
+          <div class="search-wrap">
+            <input id="fpSearch" type="search" placeholder="🔍 搜尋去過嘅城市、景點、國家…" autocomplete="off" />
+            <div id="fpResults" class="results" hidden></div>
+          </div>
+          <div class="fp-add-row">
+            <input id="fpDate" type="month" title="到訪年份／月份（可選）" />
+            <button id="btnFpStamp" class="pin-btn" style="margin:0;flex:1">👣 喺世界地圖篤一下打卡</button>
+          </div>
+        </div>
+        <div id="fpList" class="fp-list"></div>
+      </aside>
+      <div class="fp-map-wrap">
+        <div id="footprintMap"></div>
+        <div id="fpColorBox" class="fp-color-box" title="揀選旗仔顏色">
+          <span class="fp-cb-lbl">🚩 旗色</span>
+          <button data-fp-color="#e6194b" style="--sw:#e6194b" title="紅色"></button>
+          <button data-fp-color="#f58231" style="--sw:#f58231" title="橙色"></button>
+          <button data-fp-color="#10b981" style="--sw:#10b981" title="綠色"></button>
+          <button data-fp-color="#2563eb" style="--sw:#2563eb" title="藍色"></button>
+          <button data-fp-color="#8b5cf6" style="--sw:#8b5cf6" title="紫色"></button>
+          <button data-fp-color="#ec4899" style="--sw:#ec4899" title="粉紅"></button>
+          <button data-fp-color="#1f2937" style="--sw:#1f2937" title="深灰"></button>
+        </div>
+        <div id="fpStampBanner" class="pin-banner" hidden>🚩 喺地圖撳任何位置插旗打卡 —— <button id="btnFpStampDone">完成</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trip Mode (Itinerary Preview + Photos + Suggestions + PDF Export) -->
+  <section id="tripView" class="trip-view" hidden>
+    <div class="trip-toolbar no-print">
+      <button id="btnExitTrip">← 返回編輯</button>
+      <span id="tripToolbarTitle" class="trip-toolbar-title">📖 旅遊小冊子 · 行程表預覽</span>
+      <span class="grow"></span>
+      <button id="btnTripEdit" title="編輯小冊子標題同所有景點簡介">✏️ 編輯</button>
+      <button id="btnRefreshInfo" title="重新抓取最新景點相片、簡介同天氣">🔄 刷新小冊子</button>
+      <button id="btnTripWord" title="下載可編輯嘅 Word 旅遊小冊子">📝 匯出 Word</button>
+      <button id="btnPrintPdf" class="primary">📄 一鍵匯出 PDF</button>
+    </div>
+    <div id="tripContent" class="trip-sheet"></div>
+  </section>
+
+  <!-- AI Trip Planner modal -->
+  <div id="aiModal" class="modal" hidden>
+    <div class="modal-box">
+      <h2>✨ AI 行程規劃師</h2>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">話我知你想去邊、去幾多日，AI 會即刻生成每日路線提案，直接顯示喺地圖同時間表俾你預覽。</p>
+      <label class="field">你想點玩？（支援中英文）
+        <textarea id="aiPrompt" class="ai-textarea" rows="3" placeholder="例如：plan 5 day trip to tokyo&#10;或者：幫我 plan 4日大阪美食購物行程"></textarea>
+      </label>
+      <div class="ai-presets">
+        <button type="button" data-ai-preset="plan 5 day trip to tokyo">🗼 5日東京</button>
+        <button type="button" data-ai-preset="plan 4 day trip to osaka">🐙 4日大阪</button>
+        <button type="button" data-ai-preset="plan 3 day trip to kyoto">🏯 3日京都</button>
+        <button type="button" data-ai-preset="plan 3 day trip to nagoya">🍜 3日名古屋</button>
+        <button type="button" data-ai-preset="plan 4 day trip to taipei">🥟 4日台北</button>
+        <button type="button" data-ai-preset="plan 4 day trip to seoul">🛍 4日首爾</button>
+      </div>
+      <div class="ai-opts">
+        <label>日數 <input id="aiDays" type="number" min="1" max="14" value="5" style="width:62px" /></label>
+        <label>風格
+          <select id="aiStyle">
+            <option value="classic">⭐ 經典必去</option>
+            <option value="food">🍜 美食購物</option>
+            <option value="relaxed">🌿 輕鬆慢遊</option>
+          </select>
+        </label>
+      </div>
+      <details style="margin-top:8px">
+        <summary>進階：連接 Gemini API Key（可選，唔填都直接用到）</summary>
+        <label class="field" style="margin-top:8px">Gemini API Key（免費版亦可）
+          <input id="aiGeminiKey" type="password" placeholder="AIza...（留空則用內置智能規劃引擎）" autocomplete="off" />
+        </label>
+        <p class="muted" style="margin:0;font-size:12px">填入 Gemini Key 後，可針對任何特別要求（如動漫、親子、冷門秘境）由真正 AI 即時度身訂造行程；留空亦會自動規劃熱門城市或全球任何城市景點。</p>
+      </details>
+      <div id="aiStatus" class="ai-status"></div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0;" />
+      <div class="field" style="margin-bottom:6px"><span id="lblDataMgmt">行程資料管理 / Trip Data</span></div>
+      <div class="modal-actions" style="margin-top:4px">
+        <button id="btnImport" title="匯入 JSON 行程檔">⬆ 匯入行程 (JSON)</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden />
+        <button id="btnReset" class="danger" title="清除成個行程">🗑 重設行程</button>
+      </div>
+      <div class="modal-actions end">
+        <button id="aiCancel">取消</button>
+        <button id="aiGenerate" class="primary">✨ 生成行程提案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="modal-box">
+      <h2 id="settingsTitle">⚙ 設定 · 語言與 Google Maps</h2>
+      <label class="field"><span id="lblUiLang">介面語言 / Language</span>
+        <select id="uiLang" style="display:block;width:100%;margin-top:4px;padding:8px;">
+          <option value="zh">繁體中文（廣東話）</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0;" />
+      <label class="field">Google Maps API Key
+        <input id="gKey" type="password" placeholder="AIza..." autocomplete="off" />
+      </label>
+      <label class="chk2"><input type="checkbox" id="gSearch" /> 用 Google 搜尋地點（Places API New）</label>
+      <label class="chk2"><input type="checkbox" id="gRoutes" /> 用 Google 計路線（Routes API：實時交通、🚇 公共交通）</label>
+      <div class="modal-actions">
+        <button id="gTest">🧪 測試連接</button>
+        <span id="gTestOut" class="test-out"></span>
+      </div>
+      <details>
+        <summary>點樣攞 API Key？（約 5 分鐘）</summary>
+        <ol>
+          <li>去 <a href="https://console.cloud.google.com/google/maps-apis/start" target="_blank" rel="noopener">Google Cloud Console → Maps Platform</a>，開一個 project 並設定 billing（每月有免費額度，個人用通常唔使錢）。</li>
+          <li>喺「APIs &amp; Services → Library」啟用 <b>Places API (New)</b> 同 <b>Routes API</b>。</li>
+          <li>喺「Credentials」建立 API key。建議喺「Application restrictions」揀 <i>Websites</i>，加入 <code>http://localhost:8765/*</code>；「API restrictions」只揀上面兩個 API。</li>
+          <li>將 key 貼喺上面，撳「測試連接」。</li>
+        </ol>
+        <p class="muted">Key 只會儲存喺你部電腦嘅瀏覽器，經本機 start.bat 嘅 server 轉發去 Google。必須用 start.bat 開（http://localhost:8765），直接雙擊 index.html 唔支援 Google 功能。</p>
+      </details>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0;" />
+      <div class="field" style="margin-bottom:6px"><span id="lblDataMgmt">行程資料管理 / Trip Data</span></div>
+      <div class="modal-actions" style="margin-top:4px">
+        <button id="btnImport" title="匯入 JSON 行程檔">⬆ 匯入行程 (JSON)</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden />
+        <button id="btnReset" class="danger" title="清除成個行程">🗑 重設行程</button>
+      </div>
+      <div class="modal-actions end">
+        <button id="gClear" class="danger">移除 Key</button>
+        <button id="gSave" class="primary">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
