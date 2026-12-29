@@ -4181,6 +4181,87 @@ function add3DFlag(lat, lng, colorHex, meta) {
   earth.markerGroup.add(group);
 }
 
+function add3DLabelPin(lat, lng, badgeText, placeName, colorHex) {
+  const pos = latLngToVec3(lat, lng, 1.004);
+  const normal = pos.clone().normalize();
+
+  // Glowing dot + short vertical pin stem on Earth surface
+  const baseGroup = new THREE.Group();
+  baseGroup.position.copy(pos);
+  baseGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.012, 14, 14),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex) })
+  );
+  baseGroup.add(dot);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.015, 0.024, 24),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex), side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.002;
+  baseGroup.add(ring);
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0022, 0.0022, 0.075, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+  );
+  stem.position.y = 0.038;
+  baseGroup.add(stem);
+  earth.arcGroup.add(baseGroup);
+
+  // Crisp high-DPI floating 3D Sprite pill showing "START" / "END" + place name
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 144;
+  const ctx = cv.getContext('2d');
+  const shortNm = (placeName || '').length > 14 ? placeName.slice(0, 13) + '…' : (placeName || '');
+
+  // Pill background with shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = 'rgba(15,23,42,0.92)';
+  ctx.strokeStyle = colorHex;
+  ctx.lineWidth = 6;
+  const rx = 18, ry = 18, rw = 476, rh = 104, rad = 26;
+  ctx.beginPath();
+  ctx.moveTo(rx + rad, ry); ctx.lineTo(rx + rw - rad, ry); ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rad);
+  ctx.lineTo(rx + rw, ry + rh - rad); ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rad, ry + rh);
+  ctx.lineTo(rx + rad, ry + rh); ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rad);
+  ctx.lineTo(rx, ry + rad); ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // Colored START / END badge chip on left
+  ctx.fillStyle = colorHex;
+  ctx.beginPath();
+  const bx = 34, by = 34, bw = 152, bh = 72, brad = 18;
+  ctx.moveTo(bx + brad, by); ctx.lineTo(bx + bw - brad, by); ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + brad);
+  ctx.lineTo(bx + bw, by + bh - brad); ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - brad, by + bh);
+  ctx.lineTo(bx + brad, by + bh); ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - brad);
+  ctx.lineTo(bx, by + brad); ctx.quadraticCurveTo(bx, by, bx + brad, by);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 2);
+
+  // Place name on right
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 30px "Segoe UI", "Microsoft JhengHei", sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(shortNm, bx + bw + 20, by + bh / 2 + 2, 265);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.position.copy(latLngToVec3(lat, lng, 1.115));
+  sprite.scale.set(0.36, 0.102, 1);
+  sprite.renderOrder = 999;
+  earth.arcGroup.add(sprite);
+}
+
 function add3DArc(lat1, lng1, lat2, lng2, colorHex = 0x38bdf8, thick = false) {
   const v1 = latLngToVec3(lat1, lng1, 1.008);
   const v2 = latLngToVec3(lat2, lng2, 1.008);
@@ -4323,10 +4404,10 @@ $('#btnHqsGo').addEventListener('click', async () => {
   if (!a || !b) { out.innerHTML = T('⚠ 搵唔到其中一個地點，請從下拉列表揀選', '⚠ Could not find one of the places; please pick from suggestions'); return; }
   hqsFromPlace = a; hqsToPlace = b;
 
-  // Show glowing arc on 3D Earth!
+  // Show glowing arc + 3D START / END labels on 3D Earth!
   refreshEarthMarkers();
-  add3DFlag(a.lat, a.lng, '#22c55e', { name: a.name });
-  add3DFlag(b.lat, b.lng, '#f43f5e', { name: b.name });
+  add3DLabelPin(a.lat, a.lng, 'START', a.name, '#10b981');
+  add3DLabelPin(b.lat, b.lng, 'END', b.name, '#f43f5e');
   add3DArc(a.lat, a.lng, b.lat, b.lng, 0xfacc15, true);
   const straightKm = haversineKm(a, b);
   const zoomZ = straightKm < 300 ? 1.85 : (straightKm < 1500 ? 2.2 : (straightKm < 4000 ? 2.65 : 3.2));
