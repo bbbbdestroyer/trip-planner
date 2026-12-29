@@ -4078,21 +4078,25 @@ function initEarth3D() {
   window.addEventListener('resize', resizeEarth);
 
   refreshEarthMarkers();
-  (function loop() {
+  const REAL_EARTH_RAD_PER_SEC = (Math.PI * 2) / 86400; // true 24-hour real-time Earth rotation
+  let lastFrameMs = performance.now();
+  (function loop(nowMs) {
     requestAnimationFrame(loop);
+    const dtSec = Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
     if (homeView.hidden) return;
     if (!earth.dragging) {
-      earth.rotY += earth.velY + 0.0016; // gentle Earth auto-rotation
+      earth.rotY += earth.velY + REAL_EARTH_RAD_PER_SEC * dtSec;
       earth.rotX = Math.max(-1.25, Math.min(1.25, earth.rotX + earth.velX));
-      earth.velY *= 0.93;
-      earth.velX *= 0.93;
+      earth.velY *= 0.92;
+      earth.velX *= 0.92;
     }
     globeGroup.rotation.y = earth.rotY;
     globeGroup.rotation.x = earth.rotX;
     camera.position.z += (earth.targetZ - camera.position.z) * 0.1;
-    stars.rotation.y += 0.0002;
+    stars.rotation.y += REAL_EARTH_RAD_PER_SEC * dtSec * 0.5;
     renderer.render(scene, camera);
-  })();
+  })(performance.now());
 }
 
 function resizeEarth() {
@@ -4105,30 +4109,55 @@ function resizeEarth() {
 }
 
 function add3DFlag(lat, lng, colorHex, meta) {
-  const pos = latLngToVec3(lat, lng, 1.005);
+  const pos = latLngToVec3(lat, lng, 1.002);
   const normal = pos.clone().normalize();
   const group = new THREE.Group();
   group.position.copy(pos);
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0045, 0.0045, 0.085, 8),
-    new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+  // Subtle glowing pin base on surface
+  const base = new THREE.Mesh(
+    new THREE.RingGeometry(0.004, 0.0085, 20),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#f43f5e'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
   );
-  pole.position.y = 0.042;
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = 0.001;
+  group.add(base);
+
+  // Ultra-slim metallic flagpole + tiny finial tip
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0014, 0.0014, 0.056, 12),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })
+  );
+  pole.position.y = 0.028;
   group.add(pole);
 
-  const flag = new THREE.Mesh(
-    new THREE.BoxGeometry(0.052, 0.032, 0.006),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#f43f5e') })
+  const finial = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0026, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
-  flag.position.set(0.026, 0.068, 0);
+  finial.position.y = 0.057;
+  group.add(finial);
+
+  // Delicate, thin waving pennant flag (smooth curved silhouette, not a chunky box)
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.012, 0.004, 0.022, -0.004, 0.036, 0.001);
+  shape.lineTo(0.029, -0.010);
+  shape.lineTo(0.036, -0.020);
+  shape.bezierCurveTo(0.022, -0.024, 0.012, -0.016, 0, -0.020);
+  shape.closePath();
+  const flag = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape, 16),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#f43f5e'), side: THREE.DoubleSide })
+  );
+  flag.position.set(0.0015, 0.054, 0);
   flag.userData = meta;
   group.add(flag);
 
-  // Invisible larger hit sphere for easy hover/click
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.y = 0.05;
+  // Invisible hit sphere for easy hover/click
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = 0.036;
   hit.userData = meta;
   group.add(hit);
   earth.hitMeshes.push(hit);
