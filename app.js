@@ -3204,6 +3204,49 @@ const AI_CURATED = {
       ]},
     ],
   },
+  uk: {
+    label: '英國', keys: ['united kingdom', 'england', 'london', 'britain', 'great britain', '英國', '英国', '英格蘭', '倫敦', '伦敦'],
+    hotel: { name: '🏨 倫敦 Zone 1 市中心建議住宿（Paddington / King\'s Cross）', lat: 51.5154, lng: -0.1755, tip: '建議住 Paddington（直達 Heathrow 機場）或 King\'s Cross（搭火車去約克、愛丁堡、牛津最方便）。' },
+    days: [
+      { theme: '倫敦經典地標・大笨鐘・白金漢宮', startTime: '09:30', stops: [
+        { name: '白金漢宮 Buckingham Palace', lat: 51.501364, lng: -0.14189, stay: 75, mode: 'foot', tip: '建議 10:30 前到睇衛兵交接儀式（Changing the Guard）。' },
+        { name: '西敏寺・大笨鐘 Big Ben', lat: 51.500729, lng: -0.124625, stay: 90, mode: 'foot', tip: '喺 Westminster Bridge 影大笨鐘同國會大廈全景最靚！' },
+        { name: '倫敦眼 London Eye・泰晤士河南岸', lat: 51.503324, lng: -0.119543, stay: 90, mode: 'foot', tip: '沿 South Bank 河畔散步，黃昏景色超正。' },
+        { name: '柯芬園 Covent Garden・蘇豪區晚餐', lat: 51.5117, lng: -0.124, stay: 120, mode: 'foot', tip: '睇街頭表演、行市集，夜晚去 Soho 食飯或睇音樂劇！' },
+      ]},
+      { theme: '大英博物館・倫敦塔橋・波羅市場', startTime: '09:30', stops: [
+        { name: '大英博物館 British Museum', lat: 51.519413, lng: -0.126957, stay: 150, mode: 'foot', tip: '免費入場（建議網上預約），必睇羅塞塔石碑同埃及木乃伊。' },
+        { name: '波羅市場 Borough Market', lat: 51.505456, lng: -0.09107, stay: 90, mode: 'car', tip: '倫敦最人氣美食市集，必試油封鴨包、海鮮飯同生蠔！' },
+        { name: '倫敦塔 Tower of London', lat: 51.508112, lng: -0.075949, stay: 100, mode: 'foot', tip: '睇英國皇室珠寶（Crown Jewels）同千年城堡歷史。' },
+        { name: '倫敦塔橋 Tower Bridge・碎片大廈夜景', lat: 51.505455, lng: -0.075356, stay: 75, mode: 'foot', tip: '黃昏點燈後喺泰晤士河畔影塔橋超經典。' },
+      ]},
+      { theme: '牛津大學城・比斯特購物村／科茨沃爾德', startTime: '09:00', stops: [
+        { name: '牛津大學城（基督堂學院 Christ Church）', lat: 51.7501, lng: -1.2559, stay: 120, mode: 'car', tip: '哈利波特霍格華茲大禮堂靈感地，建議預早網上訂票。' },
+        { name: '拉德克利夫之家・博德利圖書館', lat: 51.7534, lng: -1.254, stay: 90, mode: 'foot', tip: '牛津最經典圓頂建築群，散步好有學院氣氛。' },
+        { name: '科茨沃爾德水上伯頓 Bourton-on-the-Water', lat: 51.8842, lng: -1.7575, stay: 120, mode: 'car', tip: '「英國最美鄉村」蜂蜜色石屋配小溪石橋，影相一流。' },
+      ]},
+      { theme: '溫莎城堡・巨石陣・巴斯古羅馬浴場', startTime: '08:30', stops: [
+        { name: '溫莎城堡 Windsor Castle', lat: 51.483893, lng: -0.6044, stay: 120, mode: 'car', tip: '英國皇室居住城堡，聖喬治禮拜堂好宏偉。' },
+        { name: '巨石陣 Stonehenge', lat: 51.178882, lng: -1.826215, stay: 90, mode: 'car', tip: '世界文化遺產史前遺跡，空曠大風記得帶外套。' },
+        { name: '巴斯羅馬浴場 Roman Baths・皇家新月樓', lat: 51.3811, lng: -2.3595, stay: 120, mode: 'car', tip: '古羅馬溫泉遺址配典雅喬治亞建築，超有英倫味道。' },
+      ]},
+      { theme: '自然歷史博物館・海德公園・牛津街購物', startTime: '09:30', stops: [
+        { name: '自然歷史博物館 Natural History Museum', lat: 51.496715, lng: -0.176367, stay: 120, mode: 'foot', tip: '免費入場，大廳巨型藍鯨骨架同恐龍館必睇。' },
+        { name: '海德公園 Hyde Park・肯辛頓宮', lat: 51.507268, lng: -0.16573, stay: 90, mode: 'foot', tip: '市中心超大皇家公園，散步餵天鵝好寫意。' },
+        { name: '哈洛德百貨 Harrods・攝政街／牛津街', lat: 51.499405, lng: -0.163234, stay: 150, mode: 'foot', tip: '買英國茶葉（Fortnum & Mason）、餅乾手信同逛旗艦店。' },
+      ]},
+      { theme: '約克古城・肉舖街（斜角巷）', startTime: '08:30', stops: [
+        { name: '約克大教堂 York Minster', lat: 53.9623, lng: -1.0819, stay: 100, mode: 'car', tip: '北歐最大哥德式大教堂之一，彩色玻璃窗極壯觀。' },
+        { name: '約克肉舖街 The Shambles', lat: 53.9593, lng: -1.0801, stay: 90, mode: 'foot', tip: '中世紀木屋老街，哈利波特斜角巷原型！' },
+        { name: 'Bettys 百年英式下午茶・古城牆散步', lat: 53.9599, lng: -1.0842, stay: 100, mode: 'foot', tip: '約克必試傳統三層英式下午茶同司康餅。' },
+      ]},
+      { theme: '愛丁堡城堡・皇家一英里・卡爾頓山', startTime: '09:00', stops: [
+        { name: '愛丁堡城堡 Edinburgh Castle', lat: 55.948595, lng: -3.199913, stay: 120, mode: 'foot', tip: '建於死火山岩上嘅古堡，俯瞰成個愛丁堡市景。' },
+        { name: '皇家一英里 Royal Mile・維多利亞街', lat: 55.9501, lng: -3.1883, stay: 120, mode: 'foot', tip: '彩色弧形老街打卡、行蘇格蘭格紋店同飲威士忌。' },
+        { name: '卡爾頓山 Calton Hill 日落', lat: 55.9553, lng: -3.1825, stay: 75, mode: 'foot', tip: '行上山只需 10 分鐘，睇愛丁堡全城日落全景最靚！' },
+      ]},
+    ],
+  },
 };
 
 // Popular day-trip / regional modules (auto-matched when mentioned in user's prompt)
@@ -3293,11 +3336,18 @@ function parseAiPrompt(text, fallbackDays) {
   else if (mZh) days = numMap[mZh[1]] || days;
 
   const low = t.toLowerCase();
-  // 1. Detect primary curated city (first one mentioned in prompt)
+  // 1. Detect primary curated city (first one mentioned in prompt; use word-boundary for short ASCII keys like 'uk')
   let cityKey = null, cityLabel = '', bestPos = Infinity;
   for (const [key, city] of Object.entries(AI_CURATED)) {
-    for (const k of city.keys) {
-      const idx = low.indexOf(k);
+    const keys = key === 'uk' ? [...city.keys, 'uk'] : city.keys;
+    for (const k of keys) {
+      let idx = -1;
+      if (/^[a-z\s]+$/.test(k) && k.length <= 3) {
+        const m = low.match(new RegExp(`\\b${k}\\b`));
+        if (m) idx = m.index;
+      } else {
+        idx = low.indexOf(k);
+      }
       if (idx >= 0 && idx < bestPos) { bestPos = idx; cityKey = key; cityLabel = city.label; }
     }
   }
@@ -3318,11 +3368,12 @@ function parseAiPrompt(text, fallbackDays) {
   });
   matchedRegions.sort((a, b) => a.pos - b.pos);
 
-  // 3. Extract any OTHER custom place names from comma/clause segments (e.g. "包括要去下呂溫泉, 妻籠宿")
+  // 3. Extract any OTHER custom place names from comma/clause segments (use strict \b word boundaries for English!)
   const segments = t
-    .split(/[,，、;；\n]+|(?:\s*(?:包括|仲有|還有|順便|再加|加上|以及|同埋|有一日去|一日去|一天去|要去|想去|去埋|including|include|with|plus|and)\s*)/i)
+    .split(/[,，、;；\n]+|(?:\s*(?:包括|仲有|還有|順便|再加|加上|以及|同埋|有一日去|一日去|一天去|要去|想去|去埋)\s*)|(?:\b(?:including|include|with|plus|and)\b)/i)
     .map(s => s
-      .replace(/(?:please|help me|can you|i want to|plan|make|create|give me|a|an|the|for|in|to|trip|itinerary|travel|schedule|proposal|one day|day trip|幫我|規劃|行程|旅遊|自由行|提案|有一日|一日|一天|半日|最後一日|第一日|去|遊|玩)/gi, ' ')
+      .replace(/\b(?:please|help me|can you|i want to|want to|plan|make|create|give me|a|an|the|for|in|to|of|on|at|trip|itinerary|travel|schedule|proposal|one day|day trip)\b/gi, ' ')
+      .replace(/(?:幫我|規劃|行程|旅遊|自由行|提案|有一日|一日|一天|半日|最後一日|第一日|去|遊|玩)/g, ' ')
       .replace(/\b\d{1,2}\s*(?:days?|d)\b/gi, ' ')
       .replace(/[一二兩三四五六七八九十\d]+\s*[日天]/g, ' ')
       .replace(/[。!?！？()（）]/g, ' ')
