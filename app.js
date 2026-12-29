@@ -3914,7 +3914,7 @@ $('#btnHomeFootprints').addEventListener('click', () => { openFootprints(); });
 $('#btnHomeSettings').addEventListener('click', () => { openSettings(); });
 
 /* --- Interactive 3D Space Earth (Three.js) --- */
-let earth = { ready: false, scene: null, camera: null, renderer: null, globeGroup: null, markerGroup: null, arcGroup: null, rotY: -2.2, rotX: 0.42, velY: 0, velX: 0, targetZ: 2.75, dragging: false, lastX: 0, lastY: 0, hitMeshes: [], raycaster: null, mouse: null };
+let earth = { ready: false, scene: null, camera: null, renderer: null, globeGroup: null, markerGroup: null, arcGroup: null, rotY: -2.2, rotX: 0.42, velY: 0, velX: 0, targetZ: 2.75, dragging: false, lastX: 0, lastY: 0, hitMeshes: [], raycaster: null, mouse: null, paused: false, goalRotY: null, goalRotX: null };
 
 function latLngToVec3(lat, lng, r = 1.0) {
   const phi = (90 - lat) * Math.PI / 180;
@@ -4022,6 +4022,7 @@ function initEarth3D() {
   let downX = 0, downY = 0;
   canvas.addEventListener('pointerdown', e => {
     earth.dragging = true;
+    earth.goalRotY = earth.goalRotX = null;
     downX = earth.lastX = e.clientX;
     downY = earth.lastY = e.clientY;
     earth.velX = earth.velY = 0;
@@ -4086,10 +4087,25 @@ function initEarth3D() {
     lastFrameMs = nowMs;
     if (homeView.hidden) return;
     if (!earth.dragging) {
-      earth.rotY += earth.velY + REAL_EARTH_RAD_PER_SEC * dtSec;
-      earth.rotX = Math.max(-1.25, Math.min(1.25, earth.rotX + earth.velX));
-      earth.velY *= 0.92;
-      earth.velX *= 0.92;
+      if (earth.goalRotY != null && earth.goalRotX != null) {
+        // Smooth shortest-angle glide to the searched location
+        let dY = earth.goalRotY - earth.rotY;
+        while (dY > Math.PI) dY -= Math.PI * 2;
+        while (dY < -Math.PI) dY += Math.PI * 2;
+        const dX = earth.goalRotX - earth.rotX;
+        earth.rotY += dY * 0.1;
+        earth.rotX += dX * 0.1;
+        if (Math.abs(dY) < 0.002 && Math.abs(dX) < 0.002) {
+          earth.rotY = earth.goalRotY;
+          earth.rotX = earth.goalRotX;
+          earth.goalRotY = earth.goalRotX = null;
+        }
+      } else {
+        earth.rotY += earth.velY + (earth.paused ? 0 : REAL_EARTH_RAD_PER_SEC * dtSec);
+        earth.rotX = Math.max(-1.25, Math.min(1.25, earth.rotX + earth.velX));
+        earth.velY *= 0.92;
+        earth.velX *= 0.92;
+      }
     }
     globeGroup.rotation.y = earth.rotY;
     globeGroup.rotation.x = earth.rotX;
@@ -4219,10 +4235,12 @@ function refreshEarthMarkers() {
   }
 }
 
-function focusEarthOn(lat, lng) {
+function focusEarthOn(lat, lng, zoomZ = 1.95) {
   if (!earth.ready) return;
-  earth.rotY = -((lng + 90) * Math.PI / 180);
-  earth.rotX = Math.max(-1.1, Math.min(1.1, lat * Math.PI / 180));
+  earth.paused = true; // stop auto-rotation while focusing on searched area
+  earth.goalRotY = -((lng + 90) * Math.PI / 180);
+  earth.goalRotX = Math.max(-1.1, Math.min(1.1, lat * Math.PI / 180));
+  earth.targetZ = Math.max(1.55, Math.min(4.2, zoomZ));
   earth.velX = earth.velY = 0;
 }
 
@@ -4295,9 +4313,9 @@ $('#btnHqsGo').addEventListener('click', async () => {
   add3DFlag(a.lat, a.lng, '#22c55e', { name: a.name });
   add3DFlag(b.lat, b.lng, '#f43f5e', { name: b.name });
   add3DArc(a.lat, a.lng, b.lat, b.lng, 0xfacc15);
-  focusEarthOn((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
-
   const straightKm = haversineKm(a, b);
+  const zoomZ = straightKm < 300 ? 1.85 : (straightKm < 1500 ? 2.2 : (straightKm < 4000 ? 2.65 : 3.2));
+  focusEarthOn((a.lat + b.lat) / 2, (a.lng + b.lng) / 2, zoomZ);
   let pills = [];
   if (straightKm > 250) {
     const flMin = Math.max(40, Math.round((straightKm / 800) * 60 + 30));
