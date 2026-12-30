@@ -8,13 +8,12 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Home Page (3D Space Earth + Saved Trips + Simple Where-to-Where Search) -->
+  <!-- Home Page (Fast Satellite World Map + KM Counter + Saved Trips + Simple Quick Search) -->
   <section id="homeView" class="home-view">
-    <canvas id="earthCanvas"></canvas>
-    <div id="earthTooltip" class="earth-tooltip" hidden></div>
+    <div id="homeMap"></div>
 
     <header class="home-header">
-      <div class="home-brand">🌍 <span id="homeBrandText">Trip Planner</span> <small id="homeSubText">3D 旅遊行程規劃</small></div>
+      <div class="home-brand">🛰️ <span id="homeBrandText">Trip Planner</span> <span id="homeKmCounter" class="home-km-badge">📏 0 km</span></div>
       <div class="home-top-btns">
         <button id="btnHomeFootprints" class="home-glass-btn">🚩 我的足跡</button>
         <button id="btnHomeSettings" class="home-glass-btn">⚙ 設定</button>
@@ -31,7 +30,7 @@
         </div>
       </div>
       <div id="homeTripsList" class="htp-list"></div>
-      <div class="htp-foot" id="htpFoot">拖動旋轉 3D 地球 · 滾輪縮放 · 撳行程進入規劃頁面</div>
+      <div class="htp-foot" id="htpFoot">拖動瀏覽衛星世界地圖 · 滾輪縮放 · 撳行程進入規劃頁面</div>
     </aside>
 
     <!-- Right-top: Simple Where-to-Where Quick Search -->
@@ -292,7 +291,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="app.js"></script>
 </body>
