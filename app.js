@@ -112,7 +112,7 @@ function applyStaticI18n() {
   if ($('#htpTitle')) $('#htpTitle').textContent = T('📂 已儲存行程', '📂 Saved Trips');
   if ($('#btnHomeNewTrip')) $('#btnHomeNewTrip').textContent = T('＋ 新行程', '＋ New Trip');
   if ($('#btnHomeAiTrip')) $('#btnHomeAiTrip').textContent = T('✨ AI 規劃', '✨ AI Plan');
-  if ($('#htpFoot')) $('#htpFoot').textContent = T('拖動旋轉 3D 地球 · 滾輪縮放 · 撳行程進入規劃頁面', 'Drag to rotate 3D Earth · Scroll to zoom · Click a trip to plan');
+  if ($('#htpFoot')) $('#htpFoot').textContent = T('拖動瀏覽衛星世界地圖 · 滾輪縮放 · 撳行程進入規劃頁面', 'Drag satellite world map · Scroll to zoom · Click a trip to plan');
   if ($('#hqsTitle')) $('#hqsTitle').textContent = T('🔍 快速查路線（邊度去邊度）', '🔍 Quick Route Lookup (From → To)');
   if ($('#hqsFrom')) $('#hqsFrom').placeholder = T('起點（例如：名古屋車站）', 'From (e.g. Nagoya Station)');
   if ($('#hqsTo')) $('#hqsTo').placeholder = T('目的地（例如：白川鄉）', 'To (e.g. Shirakawa-go)');
@@ -770,12 +770,14 @@ function renderDay(day, di) {
 }
 
 function renderStop(day, s, i, row) {
+  const di = state.days.indexOf(day);
+  const badgeTxt = state.days.length > 1 ? `${di + 1}-${i + 1}` : `${i + 1}`;
   const u = row.uncertain ? ' uncertain' : '';
   const q = row.uncertain ? '?' : '';
   return `
     <div class="stop ${s.isHotel ? 'is-hotel' : ''}" draggable="true" data-stop="${s.id}" data-day="${day.id}" data-idx="${i}">
       <div class="drag-handle" title="${T('按住拖動上下排序（亦可跨日拖放）', 'Drag to reorder (works across days)')}">⋮⋮</div>
-      <div class="num" title="${T('拖動排序 / 撳一下喺地圖睇', 'Drag to reorder / Click to focus on map')}" data-act="focusStop" data-day="${day.id}" data-idx="${i}">${s.isHotel ? '🏨' : i + 1}</div>
+      <div class="num" style="font-size:${badgeTxt.length > 2 ? '11px' : '13px'}" title="${T('拖動排序 / 撳一下喺地圖睇', 'Drag to reorder / Click to focus on map')}" data-act="focusStop" data-day="${day.id}" data-idx="${i}">${badgeTxt}</div>
       <div>
         <input class="name" data-act="name" data-day="${day.id}" data-idx="${i}" data-fk="n-${s.id}" value="${esc(s.name)}" title="${esc(s.addr || '')}">
         <div class="times">
@@ -1830,10 +1832,12 @@ function drawMap() {
         line.on('click', () => { if (!isActive) setActive(day.id, 'day'); });
       }
       const row = calc.rows[i];
+      const pinLabel = (state.showAll || state.days.length > 1) ? `${di + 1}-${i + 1}` : `${i + 1}`;
       const m = L.marker([s.lat, s.lng], {
-        icon: pinIcon(day.color, state.showAll ? `${di + 1}-${i + 1}` : i + 1, !isActive),
+        icon: pinIcon(day.color, pinLabel, !isActive),
         draggable: isActive,
-        zIndexOffset: isActive ? 1000 : 0,
+        // Ensure active day's start pin (e.g. 2-1, 3-1, 4-1) always renders on top of overlapping hotel pins from other days!
+        zIndexOffset: isActive ? (i === 0 ? 1300 : 1000) : 0,
       }).addTo(routeLayer);
       m.bindPopup(`<b>Day ${di + 1} · #${i + 1} ${esc(s.name)}</b>${s.addr ? `<br><small>${esc(s.addr)}</small>` : ''}
         <br>${i === 0 ? '出發' : '到達'} ${fmtClock(row.arrive)} · 離開 ${fmtClock(row.depart)} · 停留 ${fmtDur(+s.stay || 0)}
@@ -1862,10 +1866,8 @@ function drawMap() {
     fitPending = false;
     let targetPts = bounds;
     if (mode === 'day' && ad && ad.stops.length) {
-      // Focus tightly on the active day's travel/sightseeing zone (excluding far-away overnight transit hotels when sightseeing stops exist)
-      const sights = ad.stops.filter(s => !s.isHotel && !(s.name || '').startsWith('🏨'));
-      const use = sights.length ? sights : ad.stops;
-      targetPts = use.map(s => [s.lat, s.lng]);
+      // Include the day's starting point (2-1, 3-1, 4-1...) plus all sightseeing stops so user clearly sees where the day starts!
+      targetPts = ad.stops.map(s => [s.lat, s.lng]);
     }
     if (targetPts.length === 1) map.flyTo(targetPts[0], Math.max(map.getZoom(), 14), { duration: 0.7 });
     else if (targetPts.length > 1) map.flyToBounds(targetPts, { padding: [55, 55], maxZoom: 15, duration: 0.75 });
@@ -3817,9 +3819,10 @@ daysBox.addEventListener('mouseover', e => {
 });
 daysBox.addEventListener('mouseleave', () => { hideHoverCard(); highlightLeg(null); });
 
-/* ---------------- Home Page: 3D Space Earth + Saved Trips + Quick Search ---------------- */
+/* ---------------- Home Page: Fast Satellite World Map + KM Counter + Saved Trips + Quick Search ---------------- */
 let homeActive = true;
 const homeView = $('#homeView');
+let homeMap = null, homeLayer = null, homeQuickLayer = null;
 
 function openHomePage() {
   if (state.days?.some(d => d.stops?.length)) syncCurrentToLibrary(true);
@@ -3828,8 +3831,8 @@ function openHomePage() {
   homeActive = true;
   homeView.hidden = false;
   renderHomeTrips();
-  initEarth3D();
-  refreshEarthMarkers();
+  initHomeMap();
+  setTimeout(() => { homeMap?.invalidateSize(); refreshHomeMap(true); }, 50);
 }
 
 function enterPlanner(fitMode = 'all') {
@@ -3890,7 +3893,7 @@ $('#homeTripsList').addEventListener('click', e => {
     tripLibrary = tripLibrary.filter(x => x.id !== id);
     saveLibrary();
     renderHomeTrips();
-    refreshEarthMarkers();
+    refreshHomeMap(false);
     return;
   }
   const card = e.target.closest('[data-open-trip]');
@@ -3913,431 +3916,104 @@ $('#btnHomeAiTrip').addEventListener('click', () => {
 $('#btnHomeFootprints').addEventListener('click', () => { openFootprints(); });
 $('#btnHomeSettings').addEventListener('click', () => { openSettings(); });
 
-/* --- Interactive 3D Space Earth (Three.js) --- */
-let earth = { ready: false, scene: null, camera: null, renderer: null, globeGroup: null, markerGroup: null, arcGroup: null, rotY: -2.2, rotX: 0.42, velY: 0, velX: 0, targetZ: 2.75, dragging: false, lastX: 0, lastY: 0, hitMeshes: [], raycaster: null, mouse: null, paused: false, goalRotY: null, goalRotX: null };
-
-function latLngToVec3(lat, lng, r = 1.0) {
-  const phi = (90 - lat) * Math.PI / 180;
-  const theta = (lng + 180) * Math.PI / 180;
-  return new THREE.Vector3(
-    -r * Math.sin(phi) * Math.cos(theta),
-    r * Math.cos(phi),
-    r * Math.sin(phi) * Math.sin(theta)
-  );
+/* --- Fast Professional Free Satellite World Map (Esri World Imagery + Labels) --- */
+function initHomeMap() {
+  if (homeMap) return;
+  homeMap = L.map('homeMap', { zoomControl: true, worldCopyJump: true, minZoom: 2 }).setView([25, 115], 3);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Satellite &copy; Esri',
+  }).addTo(homeMap);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, opacity: 0.9,
+  }).addTo(homeMap);
+  homeLayer = L.layerGroup().addTo(homeMap);
+  homeQuickLayer = L.layerGroup().addTo(homeMap);
 }
 
-function makeFallbackEarthTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = 1024; cv.height = 512;
-  const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#1e3a8a'); g.addColorStop(0.5, '#0c4a6e'); g.addColorStop(1, '#1e3a8a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
-  // Subtle latitude/longitude grid so fallback still looks crisp & globe-like
-  ctx.strokeStyle = 'rgba(147,197,253,0.18)'; ctx.lineWidth = 1;
-  for (let x = 0; x <= 1024; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke(); }
-  for (let y = 0; y <= 512; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
-  return new THREE.CanvasTexture(cv);
+function calcTotalKm() {
+  let total = 0;
+  tripLibrary.forEach(tr => {
+    let prev = null;
+    (tr.data?.days || []).forEach(d => {
+      (d.stops || []).forEach(s => {
+        if (prev) total += haversineKm(prev, s);
+        prev = s;
+      });
+    });
+  });
+  const fpKm = (footprints.trips || []).reduce((a, t) => a + (t.km || 0), 0);
+  return Math.max(total, fpKm);
 }
 
-function initEarth3D() {
-  if (earth.ready) { resizeEarth(); return; }
-  if (typeof window.THREE === 'undefined') { setTimeout(initEarth3D, 250); return; }
-  const canvas = $('#earthCanvas');
-  if (!canvas) return;
-  earth.ready = true;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0, earth.targetZ);
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-
-  // Lighting (warm sun + soft ambient space fill)
-  scene.add(new THREE.AmbientLight(0xdbeafe, 1.15));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.65);
-  sun.position.set(5, 3, 5);
-  scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x60a5fa, 0.55);
-  rim.position.set(-4, -2, -3);
-  scene.add(rim);
-
-  // Deep-space 3D Starfield
-  const starCount = 1600;
-  const starPos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    const r = 14 + Math.random() * 28;
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(2 * Math.random() - 1);
-    starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    starPos[i * 3 + 1] = r * Math.cos(ph);
-    starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+function refreshHomeMap(fit) {
+  const totalKm = Math.round(calcTotalKm());
+  const kmEl = $('#homeKmCounter');
+  if (kmEl) {
+    kmEl.textContent = isEn()
+      ? `📏 ${totalKm.toLocaleString()} km · ${tripLibrary.length} Trips`
+      : `📏 總里程 ${totalKm.toLocaleString()} km · ${tripLibrary.length} 個行程`;
   }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.085, transparent: true, opacity: 0.85 }));
-  scene.add(stars);
-
-  // Globe group (rotates smoothly with drag/inertia)
-  const globeGroup = new THREE.Group();
-  globeGroup.position.set(0.32, 0, 0); // offset slightly right so left-middle saved trips panel balances beautifully!
-  scene.add(globeGroup);
-
-  const earthMat = new THREE.MeshPhongMaterial({
-    map: makeFallbackEarthTexture(),
-    specular: new THREE.Color(0x224466),
-    shininess: 18,
-  });
-  const loader = new THREE.TextureLoader();
-  loader.setCrossOrigin('anonymous');
-  loader.load('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg', tex => {
-    earthMat.map = tex; earthMat.needsUpdate = true;
-  });
-  loader.load('https://unpkg.com/three-globe/example/img/earth-topology.png', bump => {
-    earthMat.bumpMap = bump; earthMat.bumpScale = 0.025; earthMat.needsUpdate = true;
-  });
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), earthMat);
-  globeGroup.add(sphere);
-
-  // Soft blue atmospheric halo glow
-  const atmoMat = new THREE.ShaderMaterial({
-    vertexShader: `varying vec3 vNormal; void main(){ vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `varying vec3 vNormal; void main(){ float intensity = pow(0.66 - dot(vNormal, vec3(0.0,0.0,1.0)), 3.2); gl_FragColor = vec4(0.32,0.68,1.0,1.0) * intensity * 1.15; }`,
-    blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true, depthWrite: false,
-  });
-  globeGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.08, 48, 48), atmoMat));
-
-  const markerGroup = new THREE.Group();
-  const arcGroup = new THREE.Group();
-  globeGroup.add(markerGroup);
-  globeGroup.add(arcGroup);
-
-  earth.scene = scene; earth.camera = camera; earth.renderer = renderer;
-  earth.globeGroup = globeGroup; earth.markerGroup = markerGroup; earth.arcGroup = arcGroup;
-  earth.raycaster = new THREE.Raycaster(); earth.mouse = new THREE.Vector2();
-
-  // Pointer drag, zoom, hover tooltip, and click-to-open-trip
-  let downX = 0, downY = 0;
-  canvas.addEventListener('pointerdown', e => {
-    earth.dragging = true;
-    earth.goalRotY = earth.goalRotX = null;
-    downX = earth.lastX = e.clientX;
-    downY = earth.lastY = e.clientY;
-    earth.velX = earth.velY = 0;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (earth.dragging) {
-      const dx = e.clientX - earth.lastX, dy = e.clientY - earth.lastY;
-      earth.lastX = e.clientX; earth.lastY = e.clientY;
-      earth.velY = dx * 0.0055;
-      earth.velX = dy * 0.0055;
-      earth.rotY += earth.velY;
-      earth.rotX = Math.max(-1.25, Math.min(1.25, earth.rotX + earth.velX));
-      $('#earthTooltip').hidden = true;
-      return;
-    }
-    // Hover raycast on 3D flags
-    const rect = canvas.getBoundingClientRect();
-    earth.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    earth.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    earth.raycaster.setFromCamera(earth.mouse, camera);
-    const hits = earth.raycaster.intersectObjects(earth.hitMeshes, false);
-    const tip = $('#earthTooltip');
-    if (hits.length) {
-      const meta = hits[0].object.userData;
-      tip.textContent = `🚩 ${meta.name}${meta.tripName ? ' · ' + meta.tripName : ''}`;
-      tip.style.left = e.clientX + 'px';
-      tip.style.top = e.clientY + 'px';
-      tip.hidden = false;
-      canvas.style.cursor = 'pointer';
-    } else {
-      tip.hidden = true;
-      canvas.style.cursor = 'grab';
-    }
-  });
-  canvas.addEventListener('pointerup', e => {
-    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-    earth.dragging = false;
-    if (moved < 6) {
-      const rect = canvas.getBoundingClientRect();
-      earth.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      earth.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      earth.raycaster.setFromCamera(earth.mouse, camera);
-      const hits = earth.raycaster.intersectObjects(earth.hitMeshes, false);
-      if (hits.length && hits[0].object.userData.tripId) {
-        openTripFromLibrary(hits[0].object.userData.tripId);
-      }
-    }
-  });
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    earth.targetZ = Math.max(1.55, Math.min(4.8, earth.targetZ + e.deltaY * 0.0016));
-  }, { passive: false });
-  window.addEventListener('resize', resizeEarth);
-
-  refreshEarthMarkers();
-  const REAL_EARTH_RAD_PER_SEC = (Math.PI * 2) / 86400; // true 24-hour real-time Earth rotation
-  let lastFrameMs = performance.now();
-  (function loop(nowMs) {
-    requestAnimationFrame(loop);
-    const dtSec = Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
-    lastFrameMs = nowMs;
-    if (homeView.hidden) return;
-    if (!earth.dragging) {
-      if (earth.goalRotY != null && earth.goalRotX != null) {
-        // Smooth shortest-angle glide to the searched location
-        let dY = earth.goalRotY - earth.rotY;
-        while (dY > Math.PI) dY -= Math.PI * 2;
-        while (dY < -Math.PI) dY += Math.PI * 2;
-        const dX = earth.goalRotX - earth.rotX;
-        earth.rotY += dY * 0.1;
-        earth.rotX += dX * 0.1;
-        if (Math.abs(dY) < 0.002 && Math.abs(dX) < 0.002) {
-          earth.rotY = earth.goalRotY;
-          earth.rotX = earth.goalRotX;
-          earth.goalRotY = earth.goalRotX = null;
-        }
-      } else {
-        earth.rotY += earth.velY + (earth.paused ? 0 : REAL_EARTH_RAD_PER_SEC * dtSec);
-        earth.rotX = Math.max(-1.25, Math.min(1.25, earth.rotX + earth.velX));
-        earth.velY *= 0.92;
-        earth.velX *= 0.92;
-      }
-    }
-    globeGroup.rotation.y = earth.rotY;
-    globeGroup.rotation.x = earth.rotX;
-    camera.position.z += (earth.targetZ - camera.position.z) * 0.1;
-    stars.rotation.y += REAL_EARTH_RAD_PER_SEC * dtSec * 0.5;
-    renderer.render(scene, camera);
-  })(performance.now());
-}
-
-function resizeEarth() {
-  if (!earth.ready) return;
-  const w = window.innerWidth, h = window.innerHeight;
-  earth.camera.aspect = w / h;
-  earth.camera.updateProjectionMatrix();
-  earth.renderer.setSize(w, h);
-  earth.globeGroup.position.x = w > 900 ? 0.32 : 0;
-}
-
-function add3DFlag(lat, lng, colorHex, meta) {
-  const pos = latLngToVec3(lat, lng, 1.002);
-  const normal = pos.clone().normalize();
-  const group = new THREE.Group();
-  group.position.copy(pos);
-  group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-
-  // Subtle glowing pin base on surface
-  const base = new THREE.Mesh(
-    new THREE.RingGeometry(0.004, 0.0085, 20),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#f43f5e'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-  );
-  base.rotation.x = -Math.PI / 2;
-  base.position.y = 0.001;
-  group.add(base);
-
-  // Ultra-slim metallic flagpole + tiny finial tip
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0014, 0.0014, 0.056, 12),
-    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 })
-  );
-  pole.position.y = 0.028;
-  group.add(pole);
-
-  const finial = new THREE.Mesh(
-    new THREE.SphereGeometry(0.0026, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
-  );
-  finial.position.y = 0.057;
-  group.add(finial);
-
-  // Delicate, thin waving pennant flag (smooth curved silhouette, not a chunky box)
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(0.012, 0.004, 0.022, -0.004, 0.036, 0.001);
-  shape.lineTo(0.029, -0.010);
-  shape.lineTo(0.036, -0.020);
-  shape.bezierCurveTo(0.022, -0.024, 0.012, -0.016, 0, -0.020);
-  shape.closePath();
-  const flag = new THREE.Mesh(
-    new THREE.ShapeGeometry(shape, 16),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#f43f5e'), side: THREE.DoubleSide })
-  );
-  flag.position.set(0.0015, 0.054, 0);
-  flag.userData = meta;
-  group.add(flag);
-
-  // Invisible hit sphere for easy hover/click
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.y = 0.036;
-  hit.userData = meta;
-  group.add(hit);
-  earth.hitMeshes.push(hit);
-
-  earth.markerGroup.add(group);
-}
-
-function add3DLabelPin(lat, lng, badgeText, placeName, colorHex) {
-  const pos = latLngToVec3(lat, lng, 1.004);
-  const normal = pos.clone().normalize();
-
-  // Glowing dot + short vertical pin stem on Earth surface
-  const baseGroup = new THREE.Group();
-  baseGroup.position.copy(pos);
-  baseGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-  const dot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.012, 14, 14),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex) })
-  );
-  baseGroup.add(dot);
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.015, 0.024, 24),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex), side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.002;
-  baseGroup.add(ring);
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0022, 0.0022, 0.075, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
-  );
-  stem.position.y = 0.038;
-  baseGroup.add(stem);
-  earth.arcGroup.add(baseGroup);
-
-  // Crisp high-DPI floating 3D Sprite pill showing "START" / "END" + place name
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 144;
-  const ctx = cv.getContext('2d');
-  const shortNm = (placeName || '').length > 14 ? placeName.slice(0, 13) + '…' : (placeName || '');
-
-  // Pill background with shadow
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-  ctx.fillStyle = 'rgba(15,23,42,0.92)';
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 6;
-  const rx = 18, ry = 18, rw = 476, rh = 104, rad = 26;
-  ctx.beginPath();
-  ctx.moveTo(rx + rad, ry); ctx.lineTo(rx + rw - rad, ry); ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rad);
-  ctx.lineTo(rx + rw, ry + rh - rad); ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rad, ry + rh);
-  ctx.lineTo(rx + rad, ry + rh); ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rad);
-  ctx.lineTo(rx, ry + rad); ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.restore();
-
-  // Colored START / END badge chip on left
-  ctx.fillStyle = colorHex;
-  ctx.beginPath();
-  const bx = 34, by = 34, bw = 152, bh = 72, brad = 18;
-  ctx.moveTo(bx + brad, by); ctx.lineTo(bx + bw - brad, by); ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + brad);
-  ctx.lineTo(bx + bw, by + bh - brad); ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - brad, by + bh);
-  ctx.lineTo(bx + brad, by + bh); ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - brad);
-  ctx.lineTo(bx, by + brad); ctx.quadraticCurveTo(bx, by, bx + brad, by);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 34px "Segoe UI", Arial, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 2);
-
-  // Place name on right
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 30px "Segoe UI", "Microsoft JhengHei", sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(shortNm, bx + bw + 20, by + bh / 2 + 2, 265);
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.minFilter = THREE.LinearFilter;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.position.copy(latLngToVec3(lat, lng, 1.115));
-  sprite.scale.set(0.36, 0.102, 1);
-  sprite.renderOrder = 999;
-  earth.arcGroup.add(sprite);
-}
-
-function add3DArc(lat1, lng1, lat2, lng2, colorHex = 0x38bdf8, thick = false) {
-  const v1 = latLngToVec3(lat1, lng1, 1.008);
-  const v2 = latLngToVec3(lat2, lng2, 1.008);
-  const dist = v1.distanceTo(v2);
-  const mid = v1.clone().add(v2).multiplyScalar(0.5).normalize().multiplyScalar(1.025 + Math.min(0.45, Math.max(0.05, dist * 0.28)));
-  const curve = new THREE.QuadraticBezierCurve3(v1, mid, v2);
-  if (thick) {
-    // True thick 3D glowing guide tube (WebGL ignores Line linewidth > 1px)
-    const core = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 48, 0.0075, 10, false),
-      new THREE.MeshBasicMaterial({ color: colorHex })
-    );
-    const glow = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 48, 0.015, 10, false),
-      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.32 })
-    );
-    earth.arcGroup.add(glow);
-    earth.arcGroup.add(core);
-  } else {
-    const line = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 36, 0.0032, 8, false),
-      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.8 })
-    );
-    earth.arcGroup.add(line);
-  }
-}
-
-function refreshEarthMarkers() {
-  if (!earth.ready) return;
-  while (earth.markerGroup.children.length) earth.markerGroup.remove(earth.markerGroup.children[0]);
-  while (earth.arcGroup.children.length) earth.arcGroup.remove(earth.arcGroup.children[0]);
-  earth.hitMeshes = [];
-
+  if (!homeMap || !homeLayer) return;
+  homeLayer.clearLayers();
+  const bounds = [];
   const added = [];
-  const nearDup = (lat, lng) => added.some(p => Math.abs(p[0] - lat) < 0.8 && Math.abs(p[1] - lng) < 0.8);
+  const nearDup = (lat, lng) => added.some(p => Math.abs(p[0] - lat) < 0.25 && Math.abs(p[1] - lng) < 0.25);
 
-  // Plant 3D flags for saved trips
   tripLibrary.forEach(tr => {
     const stops = [];
     (tr.data?.days || []).forEach(d => (d.stops || []).forEach(s => stops.push({ s, color: d.color })));
     stops.forEach(({ s, color }) => {
+      bounds.push([s.lat, s.lng]);
       if (nearDup(s.lat, s.lng)) return;
       added.push([s.lat, s.lng]);
-      add3DFlag(s.lat, s.lng, color || '#f43f5e', { name: s.name, tripName: tr.name, tripId: tr.id });
+      const m = L.marker([s.lat, s.lng], { icon: flagIcon(color || '#f43f5e', 1) })
+        .bindTooltip(`<b>🚩 ${esc(s.name)}</b><br>${esc(tr.name)}`, { direction: 'top', offset: [0, -28] })
+        .addTo(homeLayer);
+      m.on('click', () => openTripFromLibrary(tr.id));
     });
     for (let i = 1; i < stops.length; i++) {
-      if (haversineKm(stops[i - 1].s, stops[i].s) > 150) {
-        add3DArc(stops[i - 1].s.lat, stops[i - 1].s.lng, stops[i].s.lat, stops[i].s.lng, 0x38bdf8);
-      }
+      const a = stops[i - 1].s, b = stops[i].s;
+      const km = haversineKm(a, b);
+      const isFlight = km > 250;
+      const pts = isFlight ? curvedArc(a, b, 32) : [[a.lat, a.lng], [b.lat, b.lng]];
+      L.polyline(pts, {
+        color: isFlight ? '#38bdf8' : (stops[i].color || '#facc15'),
+        weight: isFlight ? 2.5 : 3,
+        opacity: 0.8,
+        dashArray: isFlight ? '6 6' : null,
+      }).addTo(homeLayer);
     }
   });
-  // Plant 3D flags for permanent footprints
+
   const fpColor = footprints.flagColor || '#10b981';
   (footprints.places || []).forEach(p => {
+    bounds.push([p.lat, p.lng]);
     if (nearDup(p.lat, p.lng)) return;
     added.push([p.lat, p.lng]);
-    add3DFlag(p.lat, p.lng, fpColor, { name: p.name, tripName: p.tripName || T('我的足跡', 'Footprint') });
+    L.marker([p.lat, p.lng], { icon: flagIcon(fpColor, 1) })
+      .bindTooltip(`<b>🚩 ${esc(p.name)}</b>`, { direction: 'top', offset: [0, -28] })
+      .addTo(homeLayer);
   });
-  // Default scenic sample flags if brand new user has zero trips/footprints
-  if (!added.length) {
-    [
-      { name: 'Tokyo', lat: 35.68, lng: 139.76, c: '#f43f5e' },
-      { name: 'Hong Kong', lat: 22.32, lng: 114.17, c: '#10b981' },
-      { name: 'Paris', lat: 48.86, lng: 2.35, c: '#38bdf8' },
-      { name: 'New York', lat: 40.71, lng: -74.01, c: '#f59e0b' },
-    ].forEach(x => add3DFlag(x.lat, x.lng, x.c, { name: x.name }));
+
+  if (fit) {
+    if (bounds.length === 1) homeMap.setView(bounds[0], 6);
+    else if (bounds.length > 1) homeMap.fitBounds(bounds, { paddingTopLeft: [390, 90], paddingBottomRight: [60, 60], maxZoom: 7 });
+    else homeMap.setView([25, 115], 3);
   }
 }
 
-function focusEarthOn(lat, lng, zoomZ = 1.95) {
-  if (!earth.ready) return;
-  earth.paused = true; // stop auto-rotation while focusing on searched area
-  earth.goalRotY = -((lng + 90) * Math.PI / 180);
-  earth.goalRotX = Math.max(-1.1, Math.min(1.1, lat * Math.PI / 180));
-  earth.targetZ = Math.max(1.55, Math.min(4.2, zoomZ));
-  earth.velX = earth.velY = 0;
+function focusHomeMapOn(lat, lng, zoom = 8) {
+  if (!homeMap) return;
+  homeMap.flyTo([lat, lng], zoom, { duration: 0.8 });
+}
+
+function makeHomeLabelPin(badge, name, color) {
+  const shortNm = (name || '').length > 14 ? name.slice(0, 13) + '…' : (name || '');
+  return L.divIcon({
+    className: '',
+    html: `<div class="home-pin-badge" style="border-color:${color}"><span style="background:${color}">${badge}</span>${esc(shortNm)}</div>`,
+    iconSize: null, iconAnchor: [40, 16],
+  });
 }
 
 /* --- Home Page Simple "Where to Where" Quick Search --- */
@@ -4353,7 +4029,7 @@ function bindQuickSearchBox(inputSel, resSel, onPick) {
     tm = setTimeout(async () => {
       box.hidden = false;
       box.innerHTML = `<div class="foot"><span class="spin">⏳</span> ${T('搜尋中…', 'Searching…')}</div>`;
-      const c = { lat: 35, lng: 135 };
+      const c = homeMap ? homeMap.getCenter() : { lat: 35, lng: 135 };
       let resList = [];
       if (googleSearchOn()) { try { resList = await googleSuggest(q, c); } catch {} }
       if (!resList.length) {
@@ -4385,8 +4061,8 @@ function bindQuickSearchBox(inputSel, resSel, onPick) {
   document.addEventListener('click', e => { if (!e.target.closest('.hqs-field')) box.hidden = true; });
 }
 
-bindQuickSearchBox('#hqsFrom', '#hqsFromRes', r => { hqsFromPlace = r; focusEarthOn(r.lat, r.lng); });
-bindQuickSearchBox('#hqsTo', '#hqsToRes', r => { hqsToPlace = r; focusEarthOn(r.lat, r.lng); });
+bindQuickSearchBox('#hqsFrom', '#hqsFromRes', r => { hqsFromPlace = r; focusHomeMapOn(r.lat, r.lng, 10); });
+bindQuickSearchBox('#hqsTo', '#hqsToRes', r => { hqsToPlace = r; focusHomeMapOn(r.lat, r.lng, 10); });
 
 $('#btnHqsGo').addEventListener('click', async () => {
   const out = $('#hqsResult');
@@ -4404,21 +4080,19 @@ $('#btnHqsGo').addEventListener('click', async () => {
   if (!a || !b) { out.innerHTML = T('⚠ 搵唔到其中一個地點，請從下拉列表揀選', '⚠ Could not find one of the places; please pick from suggestions'); return; }
   hqsFromPlace = a; hqsToPlace = b;
 
-  // Show glowing arc + 3D START / END labels on 3D Earth!
-  refreshEarthMarkers();
-  add3DLabelPin(a.lat, a.lng, 'START', a.name, '#10b981');
-  add3DLabelPin(b.lat, b.lng, 'END', b.name, '#f43f5e');
-  add3DArc(a.lat, a.lng, b.lat, b.lng, 0xfacc15, true);
   const straightKm = haversineKm(a, b);
-  const zoomZ = straightKm < 300 ? 1.85 : (straightKm < 1500 ? 2.2 : (straightKm < 4000 ? 2.65 : 3.2));
-  focusEarthOn((a.lat + b.lat) / 2, (a.lng + b.lng) / 2, zoomZ);
+  let routePts = straightKm > 250 ? curvedArc(a, b, 40) : [[a.lat, a.lng], [b.lat, b.lng]];
+  let showKm = straightKm;
   let pills = [];
+
   if (straightKm > 250) {
     const flMin = Math.max(40, Math.round((straightKm / 800) * 60 + 30));
     pills.push(`✈️ ${fmtDur(flMin)} (${Math.round(straightKm)} km)`);
   } else {
     try {
       const car = await osrmRoute({ mode: 'car', a, b });
+      if (car.coords?.length > 2) routePts = car.coords;
+      showKm = car.km || straightKm;
       pills.push(`🚗 ${fmtDur(car.min)} (${car.km.toFixed(1)} km)`);
     } catch {
       pills.push(`📏 ${straightKm.toFixed(1)} km`);
@@ -4430,6 +4104,25 @@ $('#btnHqsGo').addEventListener('click', async () => {
       } catch {}
     }
   }
+
+  // Draw thick glowing golden guide line + START / END badges + KM pill on Satellite Map!
+  if (homeMap && homeQuickLayer) {
+    homeQuickLayer.clearLayers();
+    L.polyline(routePts, { color: '#facc15', weight: 12, opacity: 0.32 }).addTo(homeQuickLayer);
+    L.polyline(routePts, { color: '#facc15', weight: 5, opacity: 0.95, dashArray: straightKm > 250 ? '10 8' : null }).addTo(homeQuickLayer);
+    L.marker([a.lat, a.lng], { icon: makeHomeLabelPin('START', a.name, '#10b981'), zIndexOffset: 1000 }).addTo(homeQuickLayer);
+    L.marker([b.lat, b.lng], { icon: makeHomeLabelPin('END', b.name, '#f43f5e'), zIndexOffset: 1000 }).addTo(homeQuickLayer);
+    const mid = routePts[Math.floor(routePts.length / 2)];
+    if (mid) {
+      L.marker(mid, {
+        interactive: false, zIndexOffset: 900,
+        icon: L.divIcon({ className: '', html: `<div class="home-km-pill">📏 ${showKm.toFixed(1)} km</div>`, iconSize: null, iconAnchor: [42, 12] }),
+      }).addTo(homeQuickLayer);
+    }
+    const padLeft = window.innerWidth > 900 ? 390 : 40;
+    homeMap.flyToBounds(L.latLngBounds(routePts), { paddingTopLeft: [padLeft, 150], paddingBottomRight: [60, 60], maxZoom: 13, duration: 0.85 });
+  }
+
   out.innerHTML = `
     <div class="hqs-pills">${pills.map(p => `<span class="hqs-pill">${esc(p)}</span>`).join('')}</div>
     <button id="btnHqsPlan" class="primary" style="font-size:12px;padding:5px 10px">${T('🗺 喺規劃頁詳細計劃 →', '🗺 Plan in Trip Planner →')}</button>`;
