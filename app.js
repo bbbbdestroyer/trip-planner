@@ -3441,10 +3441,11 @@ function parseAiPrompt(text, fallbackDays) {
   const segments = t
     .split(/[,，、;；\n]+|(?:\s*(?:包括|仲有|還有|順便|再加|加上|以及|同埋|有一日去|一日去|一天去|要去|想去|去埋)\s*)|(?:\b(?:including|include|with|plus|and)\b)/i)
     .map(s => s
-      .replace(/\b(?:please|help me|can you|i want to|want to|plan|make|create|give me|a|an|the|for|in|to|of|on|at|trip|itinerary|travel|schedule|proposal|one day|day trip)\b/gi, ' ')
-      .replace(/(?:幫我|規劃|行程|旅遊|自由行|提案|有一日|一日|一天|半日|最後一日|第一日|去|遊|玩)/g, ' ')
       .replace(/\b\d{1,2}\s*(?:days?|d)\b/gi, ' ')
       .replace(/[一二兩三四五六七八九十\d]+\s*[日天]/g, ' ')
+      .replace(/\b(?:please|help me|can you|i want to|want to|plan|make|create|give me|a|an|the|for|in|to|of|on|at|trip|itinerary|travel|schedule|proposal|one day|day trip)\b/gi, ' ')
+      .replace(/(?:幫我|規劃|行程|旅遊|自由行|提案|有一日|一日|一天|半日|最後一日|第一日|去|遊|玩)/g, ' ')
+      .replace(/\b\d+\b/g, ' ')
       .replace(/[。!?！？()（）]/g, ' ')
       .replace(/\s+/g, ' ').trim())
     .filter(s => s.length >= 2);
@@ -3488,11 +3489,15 @@ Rules:
   return parsed;
 }
 
-// Filter out non-tourist Wikipedia pages (train/JR/subway stations, schools, hospitals, highways, government offices!)
+// Filter out non-tourist Wikipedia pages (train/JR/subway stations, schools, hospitals, highways, plain towns/wards!)
 function isTouristJunk(title, desc) {
-  const s = `${title || ''} ${desc || ''}`;
-  if (/(?:車站|火車站|地鐵站|鐵路站|捷運站|輕軌站|巴士站|公車站|停留場|信号場|信號場|調車場|車輛基地|駅|站$|station\b|railway|subway|metro line|tram stop|bus stop|interchange|junction|交流道|系統交流道|出入口|收費站|高速公路|國道|縣道|都道|府道|本線|鐵道|鐵路|路線|新幹線)/i.test(s)) return true;
-  if (/(?:小學|中學|高中|高級中學|國民小學|國民中學|高等學校|大學|學院|幼稚園|醫院|診所|醫療中心|警察|消防|郵局|郵政|市役所|區公所|區役所|町役場|村役場|縣廳|市政府|法院|監獄|銀行|株式會社|有限公司|放送局|電視台|報社|火葬場|靈園|elementary school|high school|middle school|university|hospital|clinic|police|post office|city hall|ward office|municipality|district of|ward of|prefecture|headquarters)/i.test(s)) return true;
+  const t = (title || '').trim();
+  const d = (desc || '').trim();
+  const s = `${t} ${d}`;
+  // Check title specifically for station / line / administrative-unit endings
+  if (/(?:站|駅|車站|停留場|信號場|信号場|線|本線|支線|交流道|出入口|IC|JCT|市|町|村|區|郡|縣|府|都|省|州|小學|中學|高中|大學|大學部|短期大學部|醫院|警察署|郵便局|市役所|區役所|町役場|公所|廳|堂區|藩)$/.test(t)) return true;
+  if (/\b(?:station|railway|subway|metro|tram|interchange|junction|highway|expressway|route|line|domain|prefecture|municipality|district|ward|school|university|college|hospital|clinic|police|post office|city hall|bank|company|headquarters|bombing of|siege of|battle of|earthquake|typhoon|massacre|stadium|gymnasium)\b/i.test(s)) return true;
+  if (/(?:車站|火車站|地鐵站|鐵路站|捷運站|輕軌站|巴士站|公車站|鐵道|鐵路|路線|新幹線|高速公路|國道|縣道|行政區|行政區劃|市鎮|城鎮|城市|自治體|日本.*?的(?:市|町|村|區|車站)|短期大學|大學|戰役|空襲|地震|city in|town in|village in|ward in|district in|suburb of|municipality in|former city|former town)/i.test(d)) return true;
   return false;
 }
 function touristScore(title, desc) {
@@ -3504,9 +3509,8 @@ function touristScore(title, desc) {
 }
 
 async function generateDynamicCityProposal(dest, days, style) {
-  const c = map.getCenter();
-  const [ag, no] = await Promise.all([arcgisSearch(dest, c).catch(() => []), nominatimSearch(dest).catch(() => [])]);
-  const center = ag[0] || no[0];
+  const [wk, ag] = await Promise.all([wikiGeoSearch(dest).catch(() => []), arcgisSearch(dest, { lat: 35, lng: 135 }).catch(() => [])]);
+  const center = wk[0] || ag[0];
   if (!center) throw new Error(`搵唔到目的地「${dest}」，試吓用英文名或常見城市名（例如 Tokyo、Paris、Rome）`);
 
   const fetchWiki = async (host, params) => {
