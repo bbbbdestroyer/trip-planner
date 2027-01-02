@@ -3206,6 +3206,73 @@ const AI_CURATED = {
       ]},
     ],
   },
+  hokkaido: {
+    label: '北海道・札幌', keys: ['hokkaido', 'sapporo', '北海道', '札幌'],
+    hotel: { name: '🏨 札幌車站／大通公園建議住宿', lat: 43.0687, lng: 141.3508, tip: '住札幌站或大通站旁，地下步行街冬天唔怕凍，去小樽、富良野同機場都最方便。' },
+    days: [
+      { theme: '札幌市區・大通公園・薄野夜景', startTime: '09:30', stops: [
+        { name: '二條市場', lat: 43.0581, lng: 141.3592, stay: 75, mode: 'foot', tip: '北海道必食海膽丼、帝王蟹同哈密瓜！' },
+        { name: '大通公園・札幌電視塔・時計台', lat: 43.0606, lng: 141.3564, stay: 90, mode: 'foot', tip: '札幌市中心地標，冬季雪祭主場地。' },
+        { name: '狸小路商店街・薄野拉麵橫丁', lat: 43.0568, lng: 141.3521, stay: 150, mode: 'foot', tip: '買手信、食成吉思汗烤羊肉或味噌拉麵！' },
+      ]},
+      { theme: '小樽運河・堺町通・天狗山夜景', startTime: '09:30', stops: [
+        { name: '小樽三角市場', lat: 43.1986, lng: 140.9936, stay: 75, mode: 'car', tip: '即揀即煮海鮮丼早餐。' },
+        { name: '小樽運河・堺町通商店街', lat: 43.1995, lng: 141.0016, stay: 180, mode: 'foot', tip: '行北一硝子館、音樂盒堂，食 LeTAO 芝士蛋糕！' },
+        { name: '小樽天狗山展望台', lat: 43.1753, lng: 140.9746, stay: 75, mode: 'car', tip: '北海道三大夜景之一，《情書》取景地。' },
+      ]},
+      { theme: '白色戀人公園・北海道神宮・藻岩山', startTime: '09:30', stops: [
+        { name: '白色戀人公園', lat: 43.0887, lng: 141.2707, stay: 120, mode: 'car', tip: '歐式朱古力城堡庭園，可整 DIY 餅乾。' },
+        { name: '北海道神宮・圓山公園', lat: 43.0542, lng: 141.3077, stay: 90, mode: 'car', tip: '森林參道好寧靜，門口六花亭判官餅必食。' },
+        { name: '藻岩山纜車展望台', lat: 43.0226, lng: 141.3222, stay: 90, mode: 'car', tip: '日本新三大夜景，俯瞰成個札幌燈海！' },
+      ]},
+      { theme: '富良野・美瑛青池絕景一日遊', startTime: '08:30', stops: [
+        { name: '美瑛白金青池・白鬚瀑布', lat: 43.4935, lng: 142.6141, stay: 90, mode: 'car', tip: '夢幻Tiffany藍湖水，四季都超靚。' },
+        { name: '四季彩之丘（美瑛拼布之路）', lat: 43.5313, lng: 142.4631, stay: 100, mode: 'car', tip: '夏天彩色花海、冬天雪上電單車！' },
+        { name: '富田農場・森林精靈露台', lat: 43.4188, lng: 142.4271, stay: 120, mode: 'car', tip: '薰衣草花田＋童話木屋工藝村。' },
+      ]},
+    ],
+  },
+  fukuoka: {
+    label: '福岡・九州', keys: ['fukuoka', 'kyushu', '福岡', '福冈', '九州'],
+    hotel: { name: '🏨 博多／天神建議住宿', lat: 33.5902, lng: 130.4017, tip: '住博多站搭 JR／新幹線最方便；住天神逛街食屋台最熱鬧。' },
+    days: [
+      { theme: '太宰府天滿宮・博多運河城・中洲屋台', startTime: '09:30', stops: [
+        { name: '太宰府天滿宮・表參道', lat: 33.5215, lng: 130.5349, stay: 120, mode: 'car', tip: '必食即烤梅枝餅同打卡隈研吾木構 Starbucks！' },
+        { name: '櫛田神社・博多運河城', lat: 33.5900, lng: 130.4108, stay: 150, mode: 'car', tip: '行街買嘢兼睇音樂噴泉表演。' },
+        { name: '中洲屋台街（博多拉麵・明太子）', lat: 33.5914, lng: 130.4063, stay: 100, mode: 'foot', tip: '福岡最具代表性河邊大排檔，夜晚氣氛滿分！' },
+      ]},
+      { theme: '門司港懷舊區・下關唐戶市場', startTime: '09:00', stops: [
+        { name: '門司港懷舊區・藍翼吊橋', lat: 33.9472, lng: 130.9622, stay: 120, mode: 'car', tip: '百年歐式紅磚建築，必食門司港燒咖哩！' },
+        { name: '下關唐戶市場（壽司海鮮市集）', lat: 33.9562, lng: 130.9462, stay: 100, mode: 'car', tip: '河豚刺身同即握壽司超抵食（週末最熱鬧）。' },
+        { name: '小倉城・旦過市場', lat: 33.8845, lng: 130.8744, stay: 100, mode: 'car', tip: '行小倉古城庭園同地道市場。' },
+      ]},
+      { theme: '糸島海岸打卡・福岡塔・大濠公園', startTime: '09:30', stops: [
+        { name: '糸島櫻井二見浦（夫婦岩白色鳥居）', lat: 33.6417, lng: 130.1951, stay: 120, mode: 'car', tip: '超紅海邊白色鳥居＋海景咖啡店打卡！' },
+        { name: '大濠公園・舞鶴公園', lat: 33.5861, lng: 130.3764, stay: 90, mode: 'car', tip: '市中心湖畔公園散步超寫意。' },
+        { name: '福岡塔・百道海濱公園日落', lat: 33.5933, lng: 130.3515, stay: 90, mode: 'car', tip: '海濱日落＋234 米高塔睇博多灣夜景。' },
+      ]},
+    ],
+  },
+  okinawa: {
+    label: '沖繩', keys: ['okinawa', 'naha', '沖繩', '冲绳', '那霸'],
+    hotel: { name: '🏨 那霸國際通／美國村建議住宿', lat: 26.2153, lng: 127.6852, tip: '頭尾住那霸國際通方便食飯買手信，中段可住恩納或美國村海景渡假酒店。' },
+    days: [
+      { theme: '波上宮・首里城・那霸國際通', startTime: '10:00', stops: [
+        { name: '波上宮・波之上海灘', lat: 26.2206, lng: 127.6712, stay: 75, mode: 'car', tip: '建於懸崖上嘅海邊神社，離那霸機場好近。' },
+        { name: '首里城公園', lat: 26.2170, lng: 127.7195, stay: 100, mode: 'car', tip: '琉球王國世界文化遺產，俯瞰那霸市景。' },
+        { name: '那霸國際通・第一牧志公設市場', lat: 26.2153, lng: 127.6889, stay: 150, mode: 'car', tip: '食沖繩阿古豬、海葡萄同 Blue Seal 雪糕！' },
+      ]},
+      { theme: '沖繩美麗海水族館・古宇利島', startTime: '09:00', stops: [
+        { name: '沖繩美麗海水族館（黑潮之海）', lat: 26.6943, lng: 127.8779, stay: 180, mode: 'car', tip: '巨型鯨鯊水槽必睇，順便睇免費海豚劇場。' },
+        { name: '古宇利大橋・古宇利心形岩', lat: 26.7069, lng: 128.0185, stay: 120, mode: 'car', tip: '沖繩最靚跨海大橋＋食人氣蒜蓉蝦餐車！' },
+      ]},
+      { theme: '萬座毛・殘波岬・美國村日落', startTime: '09:30', stops: [
+        { name: '萬座毛（象鼻岩海崖）', lat: 26.5049, lng: 127.8502, stay: 75, mode: 'car', tip: '超壯觀珊瑚礁懸崖同翡翠色海景。' },
+        { name: '美濱美國村 American Village', lat: 26.3165, lng: 127.7577, stay: 150, mode: 'car', tip: '異國彩色海濱商店街，喺 Sunset Beach 睇日落食晚餐！' },
+        { name: '瀨長島 Umikaji Terrace（沖繩小希臘）', lat: 26.1757, lng: 127.6416, stay: 100, mode: 'car', tip: '純白梯田海景咖啡店，食幸福鬆餅兼近距離睇飛機降落！' },
+      ]},
+    ],
+  },
   uk: {
     label: '英國', keys: ['united kingdom', 'england', 'london', 'britain', 'great britain', '英國', '英国', '英格蘭', '倫敦', '伦敦'],
     hotel: { name: '🏨 倫敦 Zone 1 市中心建議住宿（Paddington / King\'s Cross）', lat: 51.5154, lng: -0.1755, tip: '建議住 Paddington（直達 Heathrow 機場）或 King\'s Cross（搭火車去約克、愛丁堡、牛津最方便）。' },
@@ -3421,26 +3488,63 @@ Rules:
   return parsed;
 }
 
+// Filter out non-tourist Wikipedia pages (train/JR/subway stations, schools, hospitals, highways, government offices!)
+function isTouristJunk(title, desc) {
+  const s = `${title || ''} ${desc || ''}`;
+  if (/(?:車站|火車站|地鐵站|鐵路站|捷運站|輕軌站|巴士站|公車站|停留場|信号場|信號場|調車場|車輛基地|駅|站$|station\b|railway|subway|metro line|tram stop|bus stop|interchange|junction|交流道|系統交流道|出入口|收費站|高速公路|國道|縣道|都道|府道|本線|鐵道|鐵路|路線|新幹線)/i.test(s)) return true;
+  if (/(?:小學|中學|高中|高級中學|國民小學|國民中學|高等學校|大學|學院|幼稚園|醫院|診所|醫療中心|警察|消防|郵局|郵政|市役所|區公所|區役所|町役場|村役場|縣廳|市政府|法院|監獄|銀行|株式會社|有限公司|放送局|電視台|報社|火葬場|靈園|elementary school|high school|middle school|university|hospital|clinic|police|post office|city hall|ward office|municipality|district of|ward of|prefecture|headquarters)/i.test(s)) return true;
+  return false;
+}
+function touristScore(title, desc) {
+  const s = `${title || ''} ${desc || ''}`;
+  let score = 0;
+  if (/(?:寺|神社|神宮|城|天守|公園|庭園|花園|博物館|美術館|紀念館|展望台|塔|市場|老街|商店街|夜市|溫泉|湖|山|瀑布|海灘|海岸|島|動物園|水族館|遊樂園|樂園|宮|教堂|廣場|橋|古街|遺跡|世界遺產|castle|shrine|temple|park|garden|museum|gallery|tower|observatory|market|street|onsen|lake|mountain|waterfall|beach|island|zoo|aquarium|theme park|palace|cathedral|church|square|bridge|historic|heritage|landmark|attraction)/i.test(s)) score += 10;
+  if (desc && desc.length > 6) score += 2;
+  return score;
+}
+
 async function generateDynamicCityProposal(dest, days, style) {
   const c = map.getCenter();
   const [ag, no] = await Promise.all([arcgisSearch(dest, c).catch(() => []), nominatimSearch(dest).catch(() => [])]);
   const center = ag[0] || no[0];
   if (!center) throw new Error(`搵唔到目的地「${dest}」，試吓用英文名或常見城市名（例如 Tokyo、Paris、Rome）`);
 
-  // Fetch real top landmarks near city center from Wikipedia (zh + en)
-  const fetchGeo = async host => {
-    const url = `https://${host}/w/api.php?action=query&generator=geosearch&ggscoord=${center.lat}|${center.lng}&ggsradius=10000&ggslimit=30&prop=coordinates|description&variant=zh-hk&format=json&origin=*`;
-    const d = await (await fetch(url)).json();
+  const fetchWiki = async (host, params) => {
+    const qs = new URLSearchParams({ action: 'query', prop: 'coordinates|description', colimit: '50', variant: 'zh-hk', format: 'json', origin: '*', ...params });
+    const d = await (await fetch(`https://${host}/w/api.php?${qs}`)).json();
     return Object.values(d.query?.pages || []).filter(p => p.coordinates?.length);
   };
-  const [zhPages, enPages] = await Promise.all([fetchGeo('zh.wikipedia.org').catch(() => []), fetchGeo('en.wikipedia.org').catch(() => [])]);
+
+  // Run BOTH targeted tourist searches AND wide geosearch, then strictly strip train stations / schools / offices!
+  const [zhSearch, enSearch, zhGeo, enGeo] = await Promise.all([
+    fetchWiki('zh.wikipedia.org', { generator: 'search', gsrsearch: `${dest} 景點 神社 城 公園 博物館 市場`, gsrlimit: '25' }).catch(() => []),
+    fetchWiki('en.wikipedia.org', { generator: 'search', gsrsearch: `${dest} tourist attractions landmarks park museum`, gsrlimit: '25' }).catch(() => []),
+    fetchWiki('zh.wikipedia.org', { generator: 'geosearch', ggscoord: `${center.lat}|${center.lng}`, ggsradius: '10000', ggslimit: '50' }).catch(() => []),
+    fetchWiki('en.wikipedia.org', { generator: 'geosearch', ggscoord: `${center.lat}|${center.lng}`, ggsradius: '10000', ggslimit: '50' }).catch(() => []),
+  ]);
+
   const pool = [];
-  [...zhPages, ...enPages].forEach(p => {
-    const lat = p.coordinates[0].lat, lng = p.coordinates[0].lon;
-    if (!pool.some(x => Math.abs(x.lat - lat) < 0.002 && Math.abs(x.lng - lng) < 0.002)) {
-      pool.push({ name: p.title, lat, lng, tip: p.description || `${dest} 熱門地標`, stay: style === 'relaxed' ? 120 : 90, mode: 'car' });
-    }
-  });
+  const addPages = (pages, bonus) => {
+    pages.forEach(p => {
+      const lat = p.coordinates[0].lat, lng = p.coordinates[0].lon;
+      if (haversineKm(center, { lat, lng }) > 35) return;
+      if (isTouristJunk(p.title, p.description)) return;
+      if (pool.some(x => Math.abs(x.lat - lat) < 0.0025 && Math.abs(x.lng - lng) < 0.0025)) return;
+      pool.push({
+        name: p.title, lat, lng,
+        tip: p.description || `${dest} 熱門景點`,
+        stay: style === 'relaxed' ? 110 : 90,
+        mode: 'car',
+        _score: touristScore(p.title, p.description) + bonus,
+      });
+    });
+  };
+  addPages(zhSearch, 5);
+  addPages(enSearch, 4);
+  addPages(zhGeo, 2);
+  addPages(enGeo, 1);
+
+  pool.sort((a, b) => b._score - a._score);
   if (pool.length < 2) {
     pool.push({ name: center.name, lat: center.lat, lng: center.lng, tip: `${dest} 市中心探索`, stay: 120, mode: 'foot' });
   }
@@ -3466,19 +3570,21 @@ async function buildCustomPlaceDay(placeName, style) {
     wikiGeoSearch(placeName).catch(() => []),
     nominatimSearch(placeName).catch(() => []),
   ]);
-  const hit = mergeFree(ag, wk, no, [])[0];
+  const hit = mergeFree(ag, wk, no, []).find(r => !isTouristJunk(r.name, r.detail)) || mergeFree(ag, wk, no, [])[0];
   if (!hit) return null;
   const stops = [{ name: hit.name, lat: hit.lat, lng: hit.lng, stay: style === 'relaxed' ? 120 : 90, mode: 'car', tip: hit.detail || `${placeName} 必去景點` }];
-  // Find 1-2 nearby real landmarks within 5km so the day feels rich
+  // Find 1-2 nearby REAL attractions within 5km (strictly excluding train stations / schools / offices!)
   try {
-    const url = `https://zh.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${hit.lat}|${hit.lng}&ggsradius=5000&ggslimit=8&prop=coordinates|description&variant=zh-hk&format=json&origin=*`;
+    const url = `https://zh.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${hit.lat}|${hit.lng}&ggsradius=5000&ggslimit=25&prop=coordinates|description&variant=zh-hk&format=json&origin=*`;
     const d = await (await fetch(url)).json();
-    const near = Object.values(d.query?.pages || []).filter(p => p.coordinates?.length);
+    const near = Object.values(d.query?.pages || [])
+      .filter(p => p.coordinates?.length && !isTouristJunk(p.title, p.description))
+      .sort((a, b) => touristScore(b.title, b.description) - touristScore(a.title, a.description));
     for (const p of near) {
       if (stops.length >= 3) break;
       const lat = p.coordinates[0].lat, lng = p.coordinates[0].lon;
-      if (!stops.some(x => Math.abs(x.lat - lat) < 0.002 && Math.abs(x.lng - lng) < 0.002)) {
-        stops.push({ name: p.title, lat, lng, stay: 75, mode: 'car', tip: p.description || `${placeName} 附近地標` });
+      if (!stops.some(x => Math.abs(x.lat - lat) < 0.0025 && Math.abs(x.lng - lng) < 0.0025)) {
+        stops.push({ name: p.title, lat, lng, stay: 75, mode: 'car', tip: p.description || `${placeName} 附近景點` });
       }
     }
   } catch {}
